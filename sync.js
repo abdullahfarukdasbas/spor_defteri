@@ -7,7 +7,7 @@ const LAST_KEY = 'spor-defteri-lastsync';
 const cloudReady = () => !!(CLOUD.url && CLOUD.key);
 let auth = null;
 try { auth = JSON.parse(localStorage.getItem(AUTH_KEY)); } catch (e) { auth = null; }
-const sync = { busy: false, error: null, last: localStorage.getItem(LAST_KEY), timer: null };
+const sync = { busy: false, rerun: false, error: null, last: localStorage.getItem(LAST_KEY), timer: null };
 
 function saveAuth(a) {
   auth = a;
@@ -88,32 +88,47 @@ async function push() {
   }
 }
 
-// Buluttaki daha yeni kayıtları al (ör. telefon değişirse ya da veriler silinirse geri gelsin).
+// Buluttaki yeni kayıtları al. Zaman imleci YOK: imleç, çevrimdışı kalmış bir cihazın geçmiş saatli
+// kayıtlarını ve aynı milisaniyeli kayıtları atlıyordu. Bunun yerine önce bütün kayıtların yalnızca
+// id + updated_at'ı (çok küçük) listelenir; yerelden yeni olanların içeriği ayrıca çekilir.
+// Çakışmada son değişiklik kazanır (last-write-wins): buluttaki daha yeniyse yerel ezilir,
+// yerel daha yeniyse push() buluta yazar.
 async function pull() {
   let changed = false;
-  db.pulled = db.pulled || {};
   for (const [table, key, pre] of TABLES) {
+    const list = db[key];
+    const local = new Map(list.map(x => [x.id, x]));
+    const need = [];
     for (let offset = 0; ; offset += 1000) {
-      const since = db.pulled[table] ? `&updated_at=gt.${encodeURIComponent(db.pulled[table])}` : '';
-      const rows = await rest(`${table}?select=id,data,updated_at&order=updated_at.asc,id.asc&limit=1000&offset=${offset}${since}`);
+      const rows = await rest(`${table}?select=id,updated_at&order=id.asc&limit=1000&offset=${offset}`);
       for (const r of rows) {
-        const list = db[key];
-        const i = list.findIndex(x => x.id === r.id);
-        const ru = r.data.updatedAt;
-        if (i < 0 || ru > list[i].updatedAt) { if (i < 0) list.push(r.data); else list[i] = r.data; changed = true; }
-        if (i < 0 || ru >= list[i].updatedAt) db.synced[pre + r.id] = ru;
+        const mine = local.get(r.id);
+        const remoteT = Date.parse(r.updated_at);
+        const mineT = mine ? (Date.parse(mine.updatedAt) || -Infinity) : -Infinity;
+        if (!mine || remoteT > mineT) need.push(r.id);
+        else if (remoteT === mineT) db.synced[pre + r.id] = mine.updatedAt; // zaten aynı sürüm
       }
-      if (rows.length) db.pulled[table + ':next'] = rows[rows.length - 1].updated_at;
       if (rows.length < 1000) break;
     }
-    if (db.pulled[table + ':next']) { db.pulled[table] = db.pulled[table + ':next']; delete db.pulled[table + ':next']; }
+    for (let i = 0; i < need.length; i += 40) {
+      const ids = need.slice(i, i + 40).map(encodeURIComponent).join(',');
+      const rows = await rest(`${table}?select=id,data&id=in.(${ids})`);
+      for (const r of rows) {
+        const j = list.findIndex(x => x.id === r.id);
+        if (j < 0) list.push(r.data); else list[j] = r.data;
+        db.synced[pre + r.id] = r.data.updatedAt;
+        changed = true;
+      }
+    }
   }
+  delete db.pulled; // eski sürümün imleci artık kullanılmıyor
   return changed;
 }
 
 async function runSync() {
   clearTimeout(sync.timer);
-  if (!cloudReady() || !auth || sync.busy) return;
+  if (!cloudReady() || !auth) return;
+  if (sync.busy) { sync.rerun = true; return; } // eşitleme sürerken gelen değişiklik: bitince bir tur daha
   if (!navigator.onLine) { sync.error = 'İnternet yok; bağlantı gelince gönderilecek.'; updateCloudUi(); return; }
   sync.busy = true; sync.error = null; updateCloudUi();
   try {
@@ -129,7 +144,10 @@ async function runSync() {
     save(true);
   } finally {
     sync.busy = false;
+    const again = sync.rerun && !sync.error; // hata varsa art arda denemeyip 60 sn'lik döngüye bırak
+    sync.rerun = false;
     updateCloudUi();
+    if (again) runSync();
   }
 }
 function scheduleSync() {
@@ -208,6 +226,8 @@ document.addEventListener('click', e => {
   if (t.dataset.cloud === 'logout') {
     const n = pendingCount();
     if (!confirm(n ? `${n} kayıt henüz gönderilmedi. Yine de çıkış yapılsın mı? (Kayıtlar telefonda kalır.)` : 'Çıkış yapılsın mı? Kayıtlar telefonda kalır.')) return;
+    // Başka bir hesapla girilirse eski hesabın "gönderildi" izleri kalmasın.
+    db.synced = {}; delete db.pulled; save(true);
     saveAuth(null); render();
   }
 });

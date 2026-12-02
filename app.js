@@ -114,7 +114,24 @@ function render() {
   else if (ui.tab === 'history') (ui.workoutId ? renderWorkoutDetail() : renderHistory());
   else if (ui.tab === 'exercises') renderLibrary();
   else renderSettings();
+  autosizeNotes();
   tick();
+}
+
+// Not alanı yazdıkça uzasın.
+function autosizeNotes() {
+  document.querySelectorAll('.wnote').forEach(el => {
+    if (!el.scrollHeight) return;
+    el.style.height = 'auto';
+    el.style.height = el.scrollHeight + 'px';
+  });
+}
+// Ekranı yeniden çizmeden (imleç kaybolmasın) üstteki set / hacim özetini güncelle.
+function updateSummary(w) {
+  const st = workoutStats(w);
+  const sets = document.getElementById('sumSets'), vol = document.getElementById('sumVol');
+  if (sets) sets.textContent = st.sets;
+  if (vol) vol.textContent = fmtNum(st.vol);
 }
 
 // ---------- Antrenman ----------
@@ -124,7 +141,7 @@ function renderToday() {
     $title.textContent = 'Antrenman';
     const recent = workouts().sort(byNewest).slice(0, 3);
     $view.innerHTML = `<section class="hero">
-        <p>Hazır olduğunda başlat. Setleri yaptıkça işaretlersin, dinlenmeni uygulama tutar.</p>
+        <p>Hazır olduğunda başlat. Setleri yaptıkça işaretlersin; antrenman süresini uygulama tutar, dinlenmeyi sen yazarsın.</p>
         <button class="btn primary lg block" data-act="start">Antrenmana başla</button>
       </section>
       ${recent.length ? '<h3 class="section">Son antrenmanlar</h3>' + recent.map(histCard).join('') : ''}`;
@@ -140,8 +157,8 @@ function workoutBody(w, live) {
   const st = workoutStats(w);
   return `<div class="summary">
       <div><b id="elapsed">${live ? '0:00' : (w.durationSec != null ? fmtSec(w.durationSec) : '–')}</b><span>Süre</span></div>
-      <div><b>${st.sets}</b><span>Set</span></div>
-      <div><b>${fmtNum(st.vol)}</b><span>kg hacim</span></div>
+      <div><b id="sumSets">${st.sets}</b><span>Set</span></div>
+      <div><b id="sumVol">${fmtNum(st.vol)}</b><span>kg hacim</span></div>
     </div>
     ${w.entries.map(en => entryCard(w, en)).join('')}
     <button class="btn ghost lg block" data-act="add-entry">+ Hareket ekle</button>
@@ -421,6 +438,8 @@ document.getElementById('importFile').addEventListener('change', async e => {
     const d = JSON.parse(await file.text());
     if (!d || d.version !== 2 || !Array.isArray(d.workouts) || !Array.isArray(d.exercises)) throw new Error('Bu dosya Spor Defteri yedeği değil.');
     if (!confirm('Bu cihazdaki tüm kayıtlar yedektekilerle değiştirilecek. Devam edilsin mi?')) return;
+    // Yedekteki eski eşitleme izleri geçersiz: sıfırla ki kayıtlar bulutla yeniden karşılaştırılsın.
+    d.synced = {}; delete d.pulled;
     mergeLibrary(d); db = d; save(); render();
     alert('Yedek geri yüklendi.');
   } catch (err) { alert('Geri yükleme başarısız: ' + err.message); }
@@ -519,6 +538,7 @@ document.addEventListener('input', e => {
     if (!s) return;
     s[t.dataset.sf] = num(t.value);
     touch(w); save();
+    updateSummary(w);
   } else if (t.dataset.ef) {
     const w = shownWorkout();
     const en = w && w.entries.find(x => x.id === t.dataset.entry);
@@ -530,15 +550,21 @@ document.addEventListener('input', e => {
     if (!w) return;
     w[t.dataset.field] = t.value;
     touch(w); save();
+    if (t.classList.contains('wnote')) autosizeNotes();
   }
 });
 
 window.addEventListener('storage', e => { if (e.key === KEY) { db = load(); render(); } });
 
 // ---------- Başlat ----------
-if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+// index.html'de app.js'ten sonra sync.js yüklenir (cloudSectionHtml, scheduleSync orada tanımlı).
+// Başlangıç, bütün betikler çalıştıktan sonra yapılır.
+function start() {
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  save();
+  render();
 }
-if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-save();
-render();
+window.addEventListener('DOMContentLoaded', start);

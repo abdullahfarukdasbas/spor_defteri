@@ -94,7 +94,7 @@ label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; 
 .summary div { background: var(--surface); border-radius: 14px; padding: 10px 12px; }
 .summary b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
 .summary span { font-size: 12px; color: var(--muted); }
-.wnote { resize: none; min-height: 44px; }
+.wnote { resize: none; overflow: hidden; min-height: 44px; }
 
 /* Hareket kartı */
 .ex-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; padding-left: 4px; }
