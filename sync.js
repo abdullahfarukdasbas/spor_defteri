@@ -27,8 +27,16 @@ function trErr(m) {
   return map[m] || m;
 }
 
+// Süre sınırlı fetch: takılan bir istek eşitlemeyi sonsuza dek kilitlemesin.
+async function timedFetch(url, opts = {}) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 20000);
+  try { return await fetch(url, { ...opts, signal: ctl.signal }); }
+  catch (e) { if (e.name === 'AbortError') throw new Error('Sunucu yanıt vermedi, sonra tekrar denenecek.'); throw e; }
+  finally { clearTimeout(t); }
+}
 async function authCall(path, body) {
-  const res = await fetch(`${CLOUD.url}/auth/v1/${path}`, {
+  const res = await timedFetch(`${CLOUD.url}/auth/v1/${path}`, {
     method: 'POST',
     headers: { apikey: CLOUD.key, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -50,7 +58,7 @@ async function accessToken() {
   return auth.access;
 }
 async function rest(path, opts = {}) {
-  const res = await fetch(`${CLOUD.url}/rest/v1/${path}`, {
+  const res = await timedFetch(`${CLOUD.url}/rest/v1/${path}`, {
     ...opts,
     headers: { apikey: CLOUD.key, Authorization: 'Bearer ' + await accessToken(), 'Content-Type': 'application/json', ...(opts.headers || {}) },
   });
@@ -184,7 +192,6 @@ function cloudSectionHtml() {
         <input name="email" type="email" autocomplete="username" placeholder="E-posta" required>
         <input name="password" type="password" autocomplete="current-password" placeholder="Şifre (en az 6 karakter)" minlength="6" required>
         <div class="actions">
-          <button type="submit" value="signup" class="btn">Hesap oluştur</button>
           <button type="submit" value="login" class="btn primary">Giriş yap</button>
         </div>
         <p class="small" id="authMsg"></p>

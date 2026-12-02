@@ -391,7 +391,8 @@ function histCard(w) {
 }
 function renderHistory() {
   $title.textContent = 'Geçmiş';
-  const list = workouts().filter(w => w.id !== db.activeWorkoutId).sort(byNewest);
+  // Bitmemiş (finishedAt boş) antrenmanlar yalnızca "Antrenman" sekmesinde, o cihazda aktifse görünür.
+  const list = workouts().filter(w => w.id !== db.activeWorkoutId && w.finishedAt).sort(byNewest);
   $topRight.textContent = list.length ? list.length + ' antrenman' : '';
   $view.innerHTML = list.length ? list.map(histCard).join('') : '<section class="hero"><p>Henüz bitmiş antrenman yok.</p></section>';
 }

@@ -2,7 +2,7 @@
 // Strateji: stale-while-revalidate. Önbellekte varsa ANINDA o döner (ağ beklenmez), aynı anda arka
 // planda ağdan güncelleyip önbelleğe yazılır; yeni sürüm bir sonraki açılışta devreye girer.
 // Önbellekte yoksa ağdan alınır.
-const CACHE = 'spor-defteri-v4';
+const CACHE = 'spor-defteri-v5';
 const ASSETS = ['./', './index.html', './styles.css', './exercises.js', './config.js', './app.js', './sync.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
