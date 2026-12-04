@@ -13,7 +13,8 @@ A mobile-first, offline-capable workout tracker **Progressive Web App (PWA)** bu
 | :---: | :---: | :---: |
 | ![Active workout logging](docs/img/01-workout.png) | ![Exercise library with 138 exercises](docs/img/02-exercises.png) | ![Workout history cards](docs/img/03-history.png) |
 
-> **Language note:** The application UI is currently in **Turkish** (`Spor Defteri` = *Workout Log*). Documentation below is provided in both English and [Turkish](#türkçe).
+> **Language note:** The application UI is currently in **Turkish** (`Spor Defteri` = *Workout Log*). Documentation below is provided in both English and [Turkish](#türkçe).  
+> **Development note:** Designed, tested, and shipped using AI-assisted development workflows.
 
 ---
 
@@ -122,6 +123,8 @@ python -m http.server 8000
 ```
 
 Ardından tarayıcıda `http://localhost:8000` adresini açın. Bulut eşitlemesi olmadan tamamen çevrimdışı kullanmak için `config.js` içindeki `url` ve `key` alanlarını boş bırakabilirsiniz.
+
+*Not: Bu proje yapay zekâ destekli geliştirme süreciyle tasarlanmış ve otomatik birim testleriyle doğrulanmıştır.*
 
 ---
 
