@@ -1,5 +1,6 @@
 # Spor Defteri
 
+[![CI](https://github.com/abdullahfarukdasbas/spor_defteri/actions/workflows/ci.yml/badge.svg)](https://github.com/abdullahfarukdasbas/spor_defteri/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Zero Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
 ![PWA](https://img.shields.io/badge/PWA-Offline--First-4f8cff)
@@ -7,6 +8,10 @@
 A mobile-first, offline-capable workout tracker **Progressive Web App (PWA)** built with **zero dependencies** (vanilla JavaScript, HTML, and CSS), featuring an exercise library, smart set suggestions, JSON backups, and optional bidirectional cloud sync over raw Supabase REST APIs.
 
 **Live App:** [abdullahfarukdasbas.github.io/spor_defteri](https://abdullahfarukdasbas.github.io/spor_defteri/)
+
+| Active Workout | Exercise Library | Workout History |
+| :---: | :---: | :---: |
+| ![Active workout logging](docs/img/01-workout.png) | ![Exercise library with 138 exercises](docs/img/02-exercises.png) | ![Workout history cards](docs/img/03-history.png) |
 
 > **Language note:** The application UI is currently in **Turkish** (`Spor Defteri` = *Workout Log*). Documentation below is provided in both English and [Turkish](#türkçe).
 
@@ -44,27 +49,33 @@ A mobile-first, offline-capable workout tracker **Progressive Web App (PWA)** bu
 
 ```text
 spor_defteri/
-├── index.html            # App shell, semantic views, bottom tab navigation
-├── styles.css            # Mobile-first dark UI, safe-area insets, bottom sheets
-├── app.js                # State management, workout tracking, history, JSON backup
-├── exercises.js          # 138 preloaded exercises across 13 groups + tracking types
-├── sync.js               # Bidirectional Supabase REST & Auth sync engine
-├── config.js             # Cloud endpoint & publishable (anon) key configuration
-├── config.example.js     # Template for self-hosting or offline-only setup
-├── sw.js                 # Service Worker (stale-while-revalidate asset cache)
-├── manifest.webmanifest  # PWA manifest (standalone portrait mode & icons)
-└── icon.{svg,png}        # App icons (SVG, 192×192, 512×512 maskable)
+├── index.html                   # App shell, semantic views, bottom tab navigation
+├── styles.css                   # Mobile-first dark UI, safe-area insets, bottom sheets
+├── app.js                       # State management, workout tracking, history, JSON backup
+├── exercises.js                 # 138 preloaded exercises across 13 groups + tracking types
+├── sync.js                      # Bidirectional Supabase REST & Auth sync engine
+├── config.js                    # Cloud endpoint & publishable (anon) key configuration
+├── config.example.js            # Template for self-hosting or offline-only setup
+├── sw.js                        # Service Worker (stale-while-revalidate asset cache)
+├── manifest.webmanifest         # PWA manifest (standalone portrait mode & icons)
+├── icon.{svg,png}               # App icons (SVG, 192×192, 512×512 maskable)
+├── test/spor_defteri.test.mjs   # Zero-dependency Node unit tests (core logic & LWW sync)
+├── docs/img/                    # Mobile UI screenshots
+└── .github/workflows/ci.yml     # GitHub Actions CI running unit tests
 ```
 
 ---
 
-## Running Locally
+## Running & Testing Locally
 
 Because there is no build step, you only need a static file server (a local HTTP server is recommended so the Service Worker registers properly):
 
 ```bash
 git clone https://github.com/abdullahfarukdasbas/spor_defteri.git
 cd spor_defteri
+
+# Run unit tests (Node.js 20+, zero dependencies to install)
+npm test
 
 # Option 1: Python
 python -m http.server 8000

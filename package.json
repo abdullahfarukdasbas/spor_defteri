@@ -1,0 +1,11 @@
+{
+  "name": "spor-defteri",
+  "version": "1.0.0",
+  "description": "Offline-first mobile workout tracker PWA in vanilla JavaScript with optional Supabase cloud sync.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "MIT"
+}
